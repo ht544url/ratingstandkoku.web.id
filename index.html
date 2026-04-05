@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rating Stand - Kelompok 2 Kelas 7G</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+
+    <style>
+        /* Sembunyikan panah di input number */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        /* Animasi Custom untuk Captcha */
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .anim-pop {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        .anim-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+
+        /* CSS Bintang agar hover CSS berjalan mulus */
+        .star-rating label {
+            transition: all 0.2s ease-in-out;
+        }
+        .star-rating input:checked ~ label,
+        .star-rating label:hover,
+        .star-rating label:hover ~ label {
+            color: #fbbf24; /* amber-400 */
+        }
+        .star-rating input:not(:checked) + label:hover,
+        .star-rating input:not(:checked) + label:hover ~ label {
+            color: #f59e0b; /* amber-500 */
+        }
+    </style>
+</head>
+
+<body class="bg-[#e6f4ea] text-slate-800 font-['Plus_Jakarta_Sans'] antialiased min-h-screen relative overflow-x-hidden selection:bg-emerald-300 selection:text-emerald-900">
+
+    <div class="fixed top-0 left-0 w-full h-96 bg-gradient-to-b from-emerald-200/50 to-transparent -z-10 pointer-events-none"></div>
+    <div class="fixed top-[-10%] right-[-5%] w-96 h-96 bg-amber-600/10 rounded-full blur-[80px] -z-10 pointer-events-none"></div>
+    <div class="fixed bottom-[-10%] left-[-5%] w-96 h-96 bg-emerald-500/10 rounded-full blur-[80px] -z-10 pointer-events-none"></div>
+
+    <div id="captcha-screen" class="fixed inset-0 z-[100] bg-[#e6f4ea]/95 backdrop-blur-xl flex flex-col items-center justify-center transition-all duration-700 px-4">
+        <div class="glass-panel p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center relative overflow-hidden border border-emerald-100 anim-pop">
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-emerald-400 to-emerald-600"></div>
+            
+            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner">
+                <i class="bi bi-shield-lock-fill text-3xl"></i>
+            </div>
+            
+            <h2 class="text-2xl font-extrabold text-slate-800 mb-1 tracking-tight">Verifikasi Dulu Yuk!</h2>
+            <p class="text-sm text-slate-500 mb-6 font-medium">Buktikan kamu bukan robot dengan menjawab ini:</p>
+
+            <div class="bg-emerald-50 rounded-2xl p-4 mb-6 border border-emerald-100">
+                <p class="text-3xl font-black text-emerald-700 tracking-widest" id="math-question">5 + 3 = ?</p>
+            </div>
+
+            <input type="number" id="captcha-answer" class="w-full bg-slate-50 border-2 border-slate-200 text-center text-xl font-bold rounded-xl px-4 py-3 mb-4 focus:ring-4 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all placeholder:font-normal placeholder:text-base" placeholder="Masukkan Hasilnya">
+
+            <button onclick="verifyCaptcha()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow-lg hover:shadow-emerald-500/40 transition-all active:scale-95 flex items-center justify-center space-x-2">
+                <span>Masuk ke Form Rating</span>
+                <i class="bi bi-arrow-right-short text-xl"></i>
+            </button>
+
+            <div id="captcha-result-anim" class="absolute inset-0 bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center hidden">
+                <div id="icon-anim" class="w-24 h-24 rounded-full flex items-center justify-center text-white shadow-2xl mb-4">
+                    <i id="icon-bi" class="bi text-5xl"></i>
+                </div>
+                <h3 id="text-anim" class="text-xl font-bold"></h3>
+            </div>
+        </div>
+    </div>
+    <div id="main-content" class="hidden opacity-0 transition-opacity duration-1000 pt-10 pb-20 px-4 md:px-0 max-w-2xl mx-auto relative z-10">
+        
+        <div class="text-center mb-8" data-aos="fade-down">
+            <div class="inline-flex items-center space-x-2 bg-emerald-100 text-emerald-700 px-4 py-1.5 rounded-full text-xs font-bold mb-4 border border-emerald-200 shadow-sm">
+                <i class="bi bi-stars"></i>
+                <span>Kokurikuler SMPN 1 Mejayan</span>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900 mb-3 tracking-tight">Rating Stand & Makanan</h1>
+            <p class="text-emerald-700 font-semibold bg-emerald-50 inline-block px-4 py-1 rounded-lg border border-emerald-100">Kelompok 2 - Kelas 7G</p>
+        </div>
+
+        <div class="glass-panel rounded-3xl p-2 mb-8 shadow-xl" data-aos="fade-up" data-aos-delay="100">
+            <div class="relative rounded-2xl overflow-hidden bg-slate-900 aspect-video md:aspect-[21/9]">
+                <img src="https://i.ibb.co.com/mCrMND9W/Screenshot-2026-04-05-19-36-34-58-99c04817c0de5652397fc8b56c3b3817.jpg" alt="Poster Stand Kelompok 2" class="w-full h-full object-cover opacity-60 mix-blend-overlay">
+                
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/40 to-transparent flex flex-col justify-end p-6 md:p-8">
+                    <h2 class="text-white font-black text-2xl md:text-3xl mb-1 drop-shadow-md">Menu Andalan Kami</h2>
+                    <ul class="text-emerald-300 font-bold text-sm md:text-base space-y-1 mb-4">
+                        <li><i class="bi bi-cup-straw mr-2 text-amber-400"></i>Es Cendol Trex</li>
+                        <li><i class="bi bi-circle-fill mr-2 text-emerald-400 text-xs"></i>Klepon Legit Rawr</li>
+                    </ul>
+                    <div class="flex items-center space-x-3">
+                        <span class="bg-amber-500 text-slate-900 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-lg flex items-center"><i class="bi bi-qr-code mr-1"></i> QRIS Ajaib</span>
+                        <span class="bg-white text-slate-900 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-lg flex items-center"><i class="bi bi-cash mr-1"></i> Cash</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <form id="ratingForm" onsubmit="submitForm(event)" class="glass-panel rounded-3xl p-6 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)]" data-aos="fade-up" data-aos-delay="200">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-bold text-emerald-800 mb-2">Nama Lengkap Kamu</label>
+                    <input type="text" id="nama" required class="w-full bg-white/50 border border-emerald-200 text-slate-800 text-sm rounded-xl px-4 py-3 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none transition-all placeholder:font-medium placeholder:text-slate-400" placeholder="Masukkan nama kamu">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-bold text-emerald-800 mb-2">Tanggal Berkunjung</label>
+                    <input type="date" id="tanggal" required class="w-full bg-white/50 border border-emerald-200 text-slate-800 text-sm rounded-xl px-4 py-3 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none transition-all cursor-pointer">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-emerald-800 mb-2">Kelas</label>
+                    <select id="kelas" required class="w-full bg-white/50 border border-emerald-200 text-slate-800 text-sm rounded-xl px-4 py-3 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none transition-all font-medium cursor-pointer appearance-none">
+                        <option value="" disabled selected>Pilih kelas kamu</option>
+                        <option value="Guru/Staff">Guru / Staff</option>
+                        <optgroup label="Kelas 7">
+                            <option value="7A">7A</option><option value="7B">7B</option><option value="7C">7C</option><option value="7D">7D</option><option value="7E">7E</option>
+                            <option value="7F">7F</option><option value="7G">7G</option><option value="7H">7H</option><option value="7I">7I</option><option value="7J">7J</option>
+                        </optgroup>
+                        <optgroup label="Kelas 8">
+                            <option value="8A">8A</option><option value="8B">8B</option><option value="8C">8C</option><option value="8D">8D</option><option value="8E">8E</option>
+                            <option value="8F">8F</option><option value="8G">8G</option><option value="8H">8H</option><option value="8I">8I</option><option value="8J">8J</option>
+                        </optgroup>
+                        <option value="Kelas 9">Kelas 9 (All)</option>
+                    </select>
+                </div>
+            </div>
+
+            <hr class="border-emerald-100 my-6">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+                <div>
+                    <label class="block text-sm font-bold text-emerald-800 mb-2">Produk Yang Dibeli</label>
+                    <select id="produk" required class="w-full bg-white/50 border border-emerald-200 text-slate-800 text-sm rounded-xl px-4 py-3 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none transition-all font-medium cursor-pointer appearance-none">
+                        <option value="" disabled selected>Pilih produk</option>
+                        <option value="Es Cendol Trex">Es Cendol Trex</option>
+                        <option value="Klepon Legit Rawr">Klepon Legit Rawr</option>
+                        <option value="Cendol + Klepon">Paket Cendol + Klepon</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-emerald-800 mb-2">Bagaimana cara membayar?</label>
+                    <select id="pembayaran" required class="w-full bg-white/50 border border-emerald-200 text-slate-800 text-sm rounded-xl px-4 py-3 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none transition-all font-medium cursor-pointer appearance-none">
+                        <option value="" disabled selected>Pilih metode bayar</option>
+                        <option value="QRIS Ajaib">QRIS Ajaib</option>
+                        <option value="Cash">Cash</option>
+                    </select>
+                </div>
+            </div>
+
+            <hr class="border-emerald-100 my-6">
+
+            <div class="text-center mb-6">
+                <label class="block text-base font-extrabold text-slate-800 mb-3">Bagaimana Rasa Makanan/Minuman? (1-5)</label>
+                <div class="star-rating flex items-center justify-center space-x-2 md:space-x-4 flex-row-reverse justify-center text-4xl text-slate-300">
+                    <input type="radio" id="rasa5" name="ratingRasa" value="5" class="hidden peer" onclick="checkTasteBintang(5)" required />
+                    <label for="rasa5" class="cursor-pointer peer-hover:scale-110"><i class="bi bi-star-fill"></i></label>
+
+                    <input type="radio" id="rasa4" name="ratingRasa" value="4" class="hidden peer" onclick="checkTasteBintang(4)" />
+                    <label for="rasa4" class="cursor-pointer peer-hover:scale-110"><i class="bi bi-star-fill"></i></label>
+
+                    <input type="radio" id="rasa3" name="ratingRasa" value="3" class="hidden peer" onclick="checkTasteBintang(3)" />
+                    <label for="rasa3" class="cursor-pointer peer-hover:scale-110"><i class="bi bi-star-fill"></i></label>
+
+                    <input type="radio" id="rasa2" name="ratingRasa" value="2" class="hidden peer" onclick="checkTasteBintang(2)" />
+                    <label for="rasa2" class="cursor-pointer peer-hover:scale-110"><i class="bi bi-star-fill"></i></label>
+
+                    <input type="radio" id="rasa1" name="ratingRasa" value="1" class="hidden peer" onclick="checkTasteBintang(1)" />
+                    <label for="rasa1" class="cursor-pointer peer-hover:scale-110"><i class="bi bi-star-fill"></i></label>
+                </div>
+                <p id="rasa-rating-text" class="text-sm font-bold text-amber-500 mt-2 h-5 transition-all"></p>
+            </div>
+
+            <div id="rasa-alasan-box" class="hidden mb-6 bg-red-50 border border-red-200 p-4 rounded-2xl transform transition-all duration-500">
+                <label class="block text-sm font-bold text-red-700 mb-2 flex items-center"><i class="bi bi-emoji-expressionless-fill mr-2"></i> Kenapa Kasih Bintang 1 terhadap Rasa?</label>
+                <textarea id="rasa-alasan" rows="2" class="w-full bg-white border border-red-200 text-slate-800 text-sm rounded-xl px-4 py-3 focus:ring-2 focus:ring-red-500/30 outline-none transition-all placeholder:font-medium placeholder:text-slate-400" placeholder="Apa yang mengecewakan dari rasanya? Tulis disini..."></textarea>
+            </div>
+
+            <div class="text-center mb-6 mt-10">
+                <label class="block text-base font-extrabold text-slate-800 mb-3">Bagaimana Pelayanan Stand Kami? (1-5)</label>
+                <div class="star-rating flex items-center justify-center space-x-2 md:space-x-4 flex-row-reverse justify-center text-4xl text-slate-300">
+                    <input type="radio" id="servis5" name="ratingServis" value="5" class="hidden peer" onclick="checkServiceBintang(5)" required />
+                    <label for="servis5" class="cursor-pointer peer-hover:scale-110"><i class="bi bi-star-fill"></i></label>
+
+                    <input type="radio" id="servis4" name="ratingServis" value="4" class="hidden peer" onclick="checkServiceBintang(4)" />
+                    <label for="servis4" class="cursor-pointer peer-hover:scale-110"><i class="bi bi-star-fill"></i></label>
+
+                    <input type="radio" id="servis3" name="ratingServis" value="3" class="hidden peer" onclick="checkServiceBintang(3)" />
+                    <label for="servis3" class="cursor-pointer peer-hover:scale-110"><i class="bi bi-star-fill"></i></label>
+
+                    <input type="radio" id="servis2" name="ratingServis" value="2" class="hidden peer" onclick="checkServiceBintang(2)" />
+                    <label for="servis2" class="cursor-pointer peer-hover:scale-110"><i class="bi bi-star-fill"></i></label>
+
+                    <input type="radio" id="servis1" name="ratingServis" value="1" class="hidden peer" onclick="checkServiceBintang(1)" />
+                    <label for="servis1" class="cursor-pointer peer-hover:scale-110"><i class="bi bi-star-fill"></i></label>
+                </div>
+                <p id="servis-rating-text" class="text-sm font-bold text-amber-500 mt-2 h-5 transition-all"></p>
+            </div>
+
+            <div id="servis-alasan-box" class="hidden mb-6 bg-red-50 border border-red-200 p-4 rounded-2xl transform transition-all duration-500">
+                <label class="block text-sm font-bold text-red-700 mb-2 flex items-center"><i class="bi bi-emoji-angry-fill mr-2"></i> Kenapa Kasih Bintang 1 terhadap Pelayanan?</label>
+                <textarea id="servis-alasan" rows="2" class="w-full bg-white border border-red-200 text-slate-800 text-sm rounded-xl px-4 py-3 focus:ring-2 focus:ring-red-500/30 outline-none transition-all placeholder:font-medium placeholder:text-slate-400" placeholder="Apa yang kurang baik dari pelayanan kami? Tulis disini..."></textarea>
+            </div>
+
+            <hr class="border-emerald-100 my-6">
+
+            <div class="mb-6 mt-10">
+                <label class="block text-sm font-bold text-emerald-800 mb-2 flex items-center">
+                    <i class="bi bi-lightbulb-fill text-emerald-500 mr-2 text-lg"></i> Adakah saran untuk kami?
+                </label>
+                <textarea id="saran" rows="3" class="w-full bg-white/50 border border-emerald-200 text-slate-800 text-sm rounded-xl px-4 py-3 focus:ring-2 focus:ring-emerald-500/30 outline-none transition-all placeholder:font-medium placeholder:text-slate-400" placeholder="Tuliskan saran atau masukan agar kami lebih baik lagi..."></textarea>
+            </div>
+
+            <button type="submit" id="submitBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-4 rounded-2xl shadow-xl shadow-emerald-500/30 hover:shadow-emerald-500/50 hover:-translate-y-1 transition-all flex justify-center items-center space-x-2 active:scale-95 mt-8 disabled:bg-slate-300 disabled:shadow-none disabled:pointer-events-none">
+                <span id="btnText">Kirim Penilaian</span>
+                <i id="btnIcon" class="bi bi-send-fill"></i>
+            </button>
+
+        </form>
+
+        <p class="text-center text-xs text-emerald-700/60 font-medium mt-8 mb-4">
+            Dibuat untuk Tugas Kokurikuler • Kelas 7G SMPN 1 Mejayan
+        </p>
+
+    </div>
+    <footer class="bg-slate-900 text-white text-center py-8 relative z-10 border-t border-slate-800">
+        <p class="font-bold">&copy; 2026 Abi Cellular - Project Kokurikuler SMPN 1 Mejayan</p>
+        <p class="text-xs text-slate-400 mt-2">Didesain untuk kemudahan pengumpulan *real* feedback.</p>
+    </footer>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
+    <script>
+        // Init AOS
+        AOS.init({ once: true });
+
+        const botToken = "8610488988:AAHlsFgAw320qYlnD8QHoORjJlZ9hdS18nc";
+        const chatId = "6658188102";
+
+        // === LOGIKA CAPTCHA MATEMATIKA ===
+        let num1, num2, hasilCaptcha;
+
+        function generateCaptcha() {
+            num1 = Math.floor(Math.random() * 10) + 1; // 1-10
+            num2 = Math.floor(Math.random() * 10) + 1; // 1-10
+            hasilCaptcha = num1 + num2;
+            document.getElementById('math-question').innerText = `${num1} + ${num2} = ?`;
+            document.getElementById('captcha-answer').value = '';
+        }
+
+        // Jalankan saat pertama load
+        generateCaptcha();
+
+        function verifyCaptcha() {
+            const inputVal = document.getElementById('captcha-answer').value;
+            const resultAnim = document.getElementById('captcha-result-anim');
+            const iconAnim = document.getElementById('icon-anim');
+            const iconBi = document.getElementById('icon-bi');
+            const textAnim = document.getElementById('text-anim');
+
+            if(inputVal === '') return;
+
+            resultAnim.classList.remove('hidden');
+
+            if (parseInt(inputVal) === hasilCaptcha) {
+                // JAWABAN BENAR (✓)
+                iconAnim.className = "w-24 h-24 rounded-full flex items-center justify-center text-white shadow-2xl mb-4 bg-emerald-500 anim-pop";
+                iconBi.className = "bi bi-check-lg text-6xl";
+                textAnim.innerText = "Verifikasi Berhasil!";
+                textAnim.className = "text-xl font-black text-emerald-600";
+
+                // Pindah ke Main Content
+                setTimeout(() => {
+                    document.getElementById('captcha-screen').classList.add('opacity-0', 'pointer-events-none');
+                    setTimeout(() => {
+                        document.getElementById('captcha-screen').style.display = 'none';
+                        const mainContent = document.getElementById('main-content');
+                        mainContent.classList.remove('hidden');
+                        setTimeout(() => mainContent.classList.remove('opacity-0'), 50);
+                        AOS.refresh();
+                    }, 700);
+                }, 1500);
+
+            } else {
+                // JAWABAN SALAH (X)
+                iconAnim.className = "w-24 h-24 rounded-full flex items-center justify-center text-white shadow-2xl mb-4 bg-red-500 anim-pop";
+                iconBi.className = "bi bi-x-lg text-5xl";
+                textAnim.innerText = "Ups, Jawaban Salah!";
+                textAnim.className = "text-xl font-black text-red-600 anim-shake";
+
+                // Reset Captcha setelah gagal
+                setTimeout(() => {
+                    resultAnim.classList.add('hidden');
+                    generateCaptcha();
+                }, 2000);
+            }
+        }
+
+        // Allow Enter key to submit captcha
+        document.getElementById("captcha-answer").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                verifyCaptcha();
+            }
+        });
+
+
+        // Teks Rating Helper
+        const ratingTexts = ["", "Sangat Mengecewakan 😭", "Kurang Memuaskan 🙁", "Cukup Oke 😐", "Enak & Bagus! 😊", "Sempurna! Wah Gila 🔥"];
+
+        // === LOGIKA RATING BINTANG RASA ===
+        function checkTasteBintang(val) {
+            const ratingText = document.getElementById('rasa-rating-text');
+            const alasanBox = document.getElementById('rasa-alasan-box');
+            const alasanInput = document.getElementById('rasa-alasan');
+
+            ratingText.innerText = ratingTexts[val];
+
+            // Kondisi Bintang 1 Rasa
+            if (val === 1) {
+                alasanBox.classList.remove('hidden');
+                alasanBox.classList.add('animate-pulse');
+                setTimeout(() => alasanBox.classList.remove('animate-pulse'), 500);
+                alasanInput.setAttribute('required', 'true');
+            } else {
+                alasanBox.classList.add('hidden');
+                alasanInput.removeAttribute('required');
+                alasanInput.value = '';
+            }
+        }
+
+        // === LOGIKA RATING BINTANG SERVIS ===
+        function checkServiceBintang(val) {
+            const ratingText = document.getElementById('servis-rating-text');
+            const alasanBox = document.getElementById('servis-alasan-box');
+            const alasanInput = document.getElementById('servis-alasan');
+
+            ratingText.innerText = ratingTexts[val];
+
+            // Kondisi Bintang 1 Servis
+            if (val === 1) {
+                alasanBox.classList.remove('hidden');
+                alasanBox.classList.add('animate-pulse');
+                setTimeout(() => alasanBox.classList.remove('animate-pulse'), 500);
+                alasanInput.setAttribute('required', 'true');
+            } else {
+                alasanBox.classList.add('hidden');
+                alasanInput.removeAttribute('required');
+                alasanInput.value = '';
+            }
+        }
+
+        // === FUNGSI KIRIM KE TELEGRAM VIA BOT API ===
+        function sendToTelegram(message) {
+            const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
+            const data = {
+                chat_id: chatId,
+                text: message,
+                parse_mode: 'HTML'
+            };
+
+            // Menggunakan FETCH POST (Bisa error CORS di browser biasa tanpa proxy)
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.ok) {
+                    showSuccessSwal();
+                } else {
+                    console.error("Telegram API Error:", result);
+                    showErrorSwal("Gagal mengirim ke Telegram. Masalah API.");
+                }
+            })
+            .catch(error => {
+                console.error("Fetch Error:", error);
+                // Kemungkinan CORS error muncul disini.
+                showErrorSwal("Gagal mengirim data. Kemungkinan masalah keamanan browser (CORS). Baca catatan di bawah kode.");
+            });
+        }
+
+        function showSuccessSwal() {
+            Swal.fire({
+                icon: 'success',
+                title: 'Hore, Terkirim!',
+                text: 'Terima kasih banyak atas feedback kamu. Sangat berarti bagi Kelompok 2!',
+                background: '#ffffff',
+                confirmButtonColor: '#10b981',
+                customClass: {
+                    title: 'font-extrabold text-slate-800 font-["Plus_Jakarta_Sans"]',
+                    htmlContainer: 'text-sm font-medium text-slate-500 font-["Plus_Jakarta_Sans"]'
+                }
+            }).then(() => {
+                // Reset form setelah disubmit
+                document.getElementById('ratingForm').reset();
+                document.getElementById('rasa-alasan-box').classList.add('hidden');
+                document.getElementById('servis-alasan-box').classList.add('hidden');
+                document.getElementById('rasa-rating-text').innerText = '';
+                document.getElementById('servis-rating-text').innerText = '';
+                generateCaptcha();
+                
+                // Kembalikan tombol ke keadaan normal
+                toggleSubmitState(false);
+            });
+        }
+
+        function showErrorSwal(errMsg) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Ups, Gagal!',
+                text: errMsg,
+                confirmButtonColor: '#ef4444'
+            });
+            toggleSubmitState(false);
+        }
+
+        function toggleSubmitState(isLoading) {
+            const btn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('btnText');
+            const btnIcon = document.getElementById('btnIcon');
+
+            if(isLoading) {
+                btn.setAttribute('disabled', 'true');
+                btnText.innerText = "Sedang Mengirim...";
+                btnIcon.className = "bi bi-arrow-repeat animate-spin text-lg";
+            } else {
+                btn.removeAttribute('disabled');
+                btnText.innerText = "Kirim Penilaian";
+                btnIcon.className = "bi bi-send-fill text-lg";
+            }
+        }
+
+        // === LOGIKA SUBMIT FORM (Gabungan Validasi & Telegram) ===
+        function submitForm(e) {
+            e.preventDefault(); // Mencegah reload halaman
+
+            // Mengambil nilai rating yang dipilih
+            const ratingRasaVal = document.querySelector('input[name="ratingRasa"]:checked');
+            const ratingServisVal = document.querySelector('input[name="ratingServis"]:checked');
+            
+            if(!ratingRasaVal || !ratingServisVal) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Beri Bintang Dulu',
+                    text: 'Silahkan pilih rating bintang 1 sampai 5 untuk RASA dan PELAYANAN ya!',
+                    confirmButtonColor: '#10b981'
+                });
+                return;
+            }
+
+            // Ubah state tombol jadi loading
+            toggleSubmitState(true);
+
+            // Kumpulkan Data Form
+            const nama = document.getElementById('nama').value;
+            const tanggal = document.getElementById('tanggal').value;
+            const kelas = document.getElementById('kelas').value;
+            const produk = document.getElementById('produk').value;
+            const pembayaran = document.getElementById('pembayaran').value;
+            const rasaRating = ratingRasaVal.value;
+            const servisRating = ratingServisVal.value;
+            const rasaDisappointment = document.getElementById('rasa-alasan').value;
+            const servisDisappointment = document.getElementById('servis-alasan').value;
+            const saran = document.getElementById('saran').value;
+
+            // Format Pesan untuk Telegram (Parse Mode HTML)
+            let telegramMessage = `<b>⭐⭐ NEW FEEDBACK KELOMPOK 2 ⭐⭐</b>\n\n`;
+            telegramMessage += `📍 <b>Nama:</b> ${nama}\n`;
+            telegramMessage += `📅 <b>Tanggal:</b> ${tanggal}\n`;
+            telegramMessage += `🏢 <b>Kelas:</b> ${kelas}\n`;
+            telegramMessage += `--- --- ---\n`;
+            telegramMessage += `🛍️ <b>Produk:</b> ${produk}\n`;
+            telegramMessage += `💳 <b>Bayar:</b> ${pembayaran}\n`;
+            telegramMessage += `--- --- ---\n`;
+            telegramMessage += `😋 <b>Rating Rasa:</b> ${rasaRating}/5\n`;
+            
+            if(rasaRating == 1) {
+                telegramMessage += `❌ <i>Kekecewaan Rasa:</i> ${rasaDisappointment || '(Kosong)'}\n`;
+            }
+
+            telegramMessage += `😊 <b>Rating Pelayanan:</b> ${servisRating}/5\n`;
+            
+            if(servisRating == 1) {
+                telegramMessage += `❌ <i>Kekecewaan Pelayanan:</i> ${servisDisappointment || '(Kosong)'}\n`;
+            }
+            telegramMessage += `--- --- ---\n`;
+            telegramMessage += `💡 <b>Saran:</b>\n${saran || '(Tidak ada)'}\n\n`;
+            telegramMessage += `<i>Diterima dari website Kokurikuler SMPN 1 Mejayan.</i>`;
+
+            // Panggil fungsi kirim ke Telegram
+            sendToTelegram(telegramMessage);
+        }
+    </script>
+</body>
+
+</html>
